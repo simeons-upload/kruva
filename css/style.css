@@ -181,3 +181,11 @@ dialog{border:0;padding:0;color:var(--topc)}dialog::backdrop{background:rgb(15 2
 @media(min-width:1000px){.stage{height:min(800px,calc(100svh - 128px));min-height:560px}#pile3{left:0;width:calc(100% + var(--pad));-webkit-mask:linear-gradient(90deg,transparent,#000 48px);mask:linear-gradient(90deg,transparent,#000 48px)}.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,4vw,80px);align-items:center;min-height:min(860px,calc(100svh - 100px));padding-top:8px}.hero h1{font-size:clamp(46px,4.9vw,112px)}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.spine .t-l{display:block;height:38%}.spine .t-b{display:none}}
 @media(min-width:1700px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}body{font-size:18px}.pawns,.times{max-width:560px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:379px){.hero h1{font-size:11.6vw}.demo{font-size:12.5px}}
+/* paguldytas telefonas: klausimai kairėje, krūva dešinėje */
+@media(min-width:640px) and (max-width:999px) and (max-height:520px){
+  .hero{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);column-gap:20px;align-items:start}
+  .hero h1{font-size:min(5.4vw,46px);grid-column:1}.hero .ask>*{grid-column:1}
+  .stage{grid-column:2;grid-row:1/span 9;height:calc(100svh - 76px);min-height:290px;position:sticky;top:66px;margin-top:0}
+  .pull p{display:none}
+}

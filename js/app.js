@@ -44,8 +44,10 @@ function match() {
   const all = f.lt ? GAMES.filter(g => g.lt) : GAMES;
   let note = '', list = all.filter(g => P(g) && T(g) && M(g));
   if (!list.length && f.lt && (list = GAMES.filter(g => P(g) && T(g) && M(g))).length) return { list, note: 'Lietuviško leidimo tokiam vakarui neturim. Šie tinka, tik taisyklės užsienio kalba.' };
-  if (!list.length && f.m) { list = GAMES.filter(g => P(g) && T(g)); if (list.length) note = 'Tokios nuotaikos žaidimo tiek žmonių ir laiko nėra. Bet šie tinka pagal viską kitą.' }
-  if (!list.length) { list = GAMES.filter(P); note = 'Tokio trumpo žaidimo tiek žmonių nėra. Šiems prireiks šiek tiek daugiau laiko.' }
+  const pick = fn => { const l = all.filter(fn); return l.length || !f.lt ? l : GAMES.filter(fn) };
+  if (!list.length && f.m) { list = pick(g => P(g) && T(g)); if (list.length) note = 'Tokiai nuotaikai nieko neradom. Bet pagal žmones ir laiką šie tinka.' }
+  if (!list.length) { list = pick(P); note = 'Tokiam žaidėjų skaičiui tokio trumpo žaidimo neturim. Šiems prireiks daugiau laiko.' }
+  if (note && f.lt && !list.some(g => g.lt)) note += ' Lietuviško leidimo jie neturi.';
   if (f.t === 999) list = [...list].sort((a, b) => b.t - a.t);
   if (f.sort) list = [...list].sort((a, b) => a[f.sort] - b[f.sort]);
   return { list, note };
@@ -88,9 +90,9 @@ function render() {
   $('#nval').textContent = f.n ? PEOPLE[f.n] : '';
   $('#tval').textContent = f.t ? TIMES.find(t => t[0] === f.t)[2] : '';
   const c = `${list.length} ${w(list.length, 'žaidimas tinka', 'žaidimai tinka', 'žaidimų tinka')}`;
-  $('#gobtn').textContent = any ? `Rodyti: ${c}` : `Rodyti visus ${GAMES.length} žaidimus`;
+  $('#gobtn').textContent = any ? `Rodyti ${list.length} ${w(list.length, 'žaidimą', 'žaidimus', 'žaidimų')}` : `Rodyti visus ${GAMES.length} ${w(GAMES.length, 'žaidimą', 'žaidimus', 'žaidimų')}`;
   $('#h2cat').textContent = any ? c : `Krūvoj ${GAMES.length} ${w(GAMES.length, 'žaidimas', 'žaidimai', 'žaidimų')}`;
-  $('#active').innerHTML = [f.n && ['n', PEOPLE[f.n]], f.t && ['t', f.t === 999 ? 'Visas vakaras' : 'Iki ' + (f.t === 90 ? '1,5 val.' : f.t + ' min.')], f.m && ['m', MOODS.find(m => m[0] === f.m)[1]]].filter(Boolean).map(([k, l]) => `<button type="button" data-x="${k}" aria-label="Nebetaikyti: ${l}">${l}<span aria-hidden="true">×</span></button>`).join('') + (any ? '<button type="button" class="all" data-x="all">Rodyti visus</button>' : '');
+  $('#active').innerHTML = [f.n && ['n', PEOPLE[f.n]], f.t && ['t', f.t === 999 ? 'Visas vakaras' : 'Iki ' + (f.t === 90 ? '1,5 val.' : f.t + ' min.')], f.m && ['m', MOODS.find(m => m[0] === f.m)[1]]].filter(Boolean).map(([k, l]) => `<button type="button" data-x="${k}" aria-label="Išjungti filtrą: ${l}">${l}<span aria-hidden="true">×</span></button>`).join('') + (any ? '<button type="button" class="all" data-x="all">Rodyti visus</button>' : '');
   $('#relaxed').hidden = !note; $('#relaxed').textContent = note;
   grid(list); pile(list);
 }
@@ -138,7 +140,7 @@ async function start3d() {
     P3 = createPile(c, {
       catalog: GAMES.map(g => ({ id: g.id, title: g.title, color: g.c, ink: g.ink, w: g.w, d: g.w, h: g.h, cover: `img/covers/${g.id}-1000.webp`, spine: () => spineTex(g) })),
       show: byWeight(shown(match().list)), onSelect: pulled, padTop: tall ? .015 : .05, padBottom: tall ? .1 : .09,
-      hold: () => innerWidth < 1000 ? innerWidth < 600 ? { x: 0, y: .34, size: .6, width: .72 } : { x: 0, y: .3, size: .56, width: .62 } : { x: 0, y: .22, size: .58, width: .7 },
+      hold: () => innerHeight < 520 ? { x: 0, y: .4, size: .5, width: .6 } : innerWidth < 1000 ? innerWidth < 600 ? { x: 0, y: .34, size: .6, width: .72 } : { x: 0, y: .3, size: .56, width: .62 } : { x: 0, y: .22, size: .58, width: .7 },
     });
     mode = '3d'; $('#hint3').hidden = false; aria3(); window.pile3 = P3;
   } catch (e) { console.warn(e); $('#pile3').hidden = true; P3 = null; mode = 'wait'; clearTimeout(late); dom() }
@@ -162,7 +164,7 @@ function pile(list) {
     $('#pile').innerHTML = show.map((g, i) => {
       const o = g.id === open3;
       return `<li data-id="${g.id}" class="${o ? 'open' : ''}" style="--c:${g.c};--ink:${g.ink};--th:${thick(g)};--w:${(.62 + g.w / 30 * .36).toFixed(3)};--dx:${[0, 1.2, -1, .6, -1.4, .9, -.4, 1][i % 8]}">
-      <button class="spine" type="button" data-open="${g.id}" aria-expanded="${o}" aria-label="${g.title}, ${range(g.p)} žaidėjai, ${dur(g.t)}, ${eur(g.price)}">
+      <button class="spine" type="button" data-open="${g.id}" aria-expanded="${o}" aria-label="${g.title}, ${range(g.p)} ${w(g.p[1], 'žaidėjas', 'žaidėjai', 'žaidėjų')}, ${dur(g.t)}, ${eur(g.price)}">
         <span class="crop" style="background-image:url(img/covers/${g.id}-480.webp);background-position:50% ${g.pos === 'top' ? 88 : 18}%"></span>
         ${tl(g.id, 'l')}${tl(g.id, 'b')}<span class="meta"><b>${range(g.p)}</b> žaid.<br><b>${dur(g.t)}</b></span></button>
       ${o ? `<div class="pulled"><a href="#/z/${g.id}">${cover(g, 480, 1)}</a><div><p>${g.hook}</p>${facts(g)}<div class="buy"><b>${eur(g.price)}</b><button class="add" type="button" data-add="${g.id}" aria-label="Įdėti į krūvą: ${g.title}">Į krūvą</button><a class="more" href="#/z/${g.id}">Plačiau</a></div></div></div>` : ''}</li>`;
@@ -199,13 +201,13 @@ function sheet(id) {
     <div class="sbody">
       <h2 id="sheettitle" tabindex="-1" autofocus>${g.title}</h2><p class="lang">${g.lt ? `<b>LT</b> Yra lietuviškas leidimas${g.alt ? ` „${g.alt}“` : ''}` : 'Leidimas užsienio kalba'}</p><p class="shook">${g.hook}</p>
       <dl class="big"><div><dt>Žaidėjai</dt><dd>${range(g.p)}</dd></div><div><dt>Trukmė</dt><dd>${dur(g.t)}</dd></div><div><dt>Amžius</dt><dd>${g.a}+</dd></div><div><dt>Išmoksi per</dt><dd>${g.learn} min.</dd></div></dl>
-      <div class="sbuy"><b>${eur(g.price)}</b><button class="btn" type="button" data-add="${g.id}">Į krūvą</button><small>${g.price >= FREE ? 'Pristatysim nemokamai.' : 'Pristatymas nuo 2,49 €, nuo 50 € nemokamai.'} Grąžinti gali per 14 dienų.</small></div>
+      <div class="sbuy"><b>${eur(g.price)}</b><button class="btn" type="button" data-add="${g.id}">Į krūvą</button><small>${g.price >= FREE ? 'Pristatysim nemokamai.' : 'Pristatymas nuo 2,49 €, krūvai nuo 50 € nemokamas.'} Grąžinti gali per 14 dienų.</small></div>
       <h3>Kaip žaidžiama</h3><ol class="how">${g.how.map(h => `<li>${h}</li>`).join('')}</ol>
       <div class="fit"><div><h3>Tiks, jei</h3><p>${g.yes}</p></div><div><h3>Netiks, jei</h3><p>${g.no}</p></div></div>
       <h3>Kas dėžėje</h3><ul class="inbox">${g.box.map(b => `<li>${b}</li>`).join('')}</ul>
       <h3>${why}</h3><div class="pair"><a href="#/z/${p.id}">${cover(p)}</a><div><a href="#/z/${p.id}"><b>${p.title}</b></a><p>${p.hook}</p></div><button class="add" type="button" data-add="${p.id}" aria-label="Įdėti į krūvą: ${p.title}">${eur(p.price)}, į krūvą</button></div>
     </div>
-      <p class="art">${g.by}. Leidėjas: ${g.pub}.${g.photo ? '' : ' Viršelį nupiešėm patys, tikra dėžė atrodo kitaip.'}</p>
+      <p class="art">Sukūrė ${g.by}. Leidėjas: ${g.pub}.${g.photo ? '' : ' Viršelį nupiešėm patys, tikra dėžė atrodo kitaip.'}</p>
     </div></div>`;
   if (!s.open) s.showModal(); s.scrollTop = 0; document.title = `${g.title}. Krūva`;
 }
@@ -220,7 +222,7 @@ function cartUi() {
   if ($('#drawer').open) drawer();
   if (!$('#checkout').hidden && $('#checkout form')) summary();
 }
-const shipLine = () => { const l = FREE - goods(); return `<div class="free"><i style="width:${Math.min(100, goods() / FREE * 100)}%"></i></div><p class="freetxt">${l <= 0 ? 'Pristatysim nemokamai.' : l < 5 ? `Trūksta ${eur(l)}. Būtų gaila.` : `Dar ${eur(l)} ir pristatysim nemokamai.`}</p>` };
+const shipLine = () => { const l = FREE - goods(); return `<div class="free"><i style="width:${Math.min(100, goods() / FREE * 100)}%"></i></div><p class="freetxt">${l <= 0 ? 'Pristatysim nemokamai.' : l < 5 ? `Iki nemokamo pristatymo trūksta ${eur(l)}. Būtų gaila.` : `Dar ${eur(l)}, ir pristatysim nemokamai.`}</p>` };
 function rows() {
   return Object.entries(cart).map(([k, v]) => { const g = by[k]; return `<li style="--c:${g.c};--ink:${g.ink}" data-id="${k}"><a href="#/z/${k}" class="crop" style="background-image:url(img/covers/${k}-480.webp);background-position:50% ${g.pos === 'top' ? 88 : 18}%" tabindex="-1" aria-hidden="true"></a><span class="rt"><b>${g.title}</b><span>${eur(g.price * v)}</span></span><span class="step"><button type="button" data-dec="${k}" aria-label="Vienu mažiau: ${g.title}">−</button><b>${v}</b><button type="button" data-inc="${k}" aria-label="Vienu daugiau: ${g.title}">+</button></span></li>` }).join('');
 }
@@ -278,7 +280,7 @@ function checkout() {
 function addr() {
   $('#addr').innerHTML = ship === 'box' ? `<label>Miestas ir paštomatas<input name="place" placeholder="Pvz., Kaunas, prie „Akropolio“"><em></em></label>` : `<label>Gatvė, namas, miestas<input name="place" autocomplete="street-address"><em></em></label><label>Pašto kodas<input name="zip" inputmode="numeric" autocomplete="postal-code"><em></em></label>`;
 }
-const RULE = { name: [v => v.trim().length > 3, 'Įrašyk vardą ir pavardę.'], email: [v => /^\S+@\S+\.\S{2,}$/.test(v), 'El. pašte kažko trūksta. Pavyzdys: vardas@pastas.lt'], tel: [v => v.replace(/\D/g, '').length >= 8, 'Telefono numeris per trumpas. Pavyzdys: +370 600 00000'], place: [v => v.trim().length > 2, 'Įrašyk, kur vežti.'], zip: [v => /^(LT-?)?\d{5}$/i.test(v.trim()), 'Pašto kodą sudaro 5 skaitmenys.'] };
+const RULE = { name: [v => v.trim().length > 3, 'Įrašyk vardą ir pavardę.'], email: [v => /^\S+@\S+\.\S{2,}$/.test(v), 'El. pašto adrese kažko trūksta. Pavyzdys: vardas@pastas.lt'], tel: [v => v.replace(/\D/g, '').length >= 8, 'Telefono numeris per trumpas. Pavyzdys: +370 600 00000'], place: [v => v.trim().length > 2, 'Įrašyk, kur vežti.'], zip: [v => /^(LT-?)?\d{5}$/i.test(v.trim()), 'Pašto kodą sudaro 5 skaitmenys.'] };
 function check(i) { const r = RULE[i.name]; if (!r) return true; const ok = r[0](i.value); i.setAttribute('aria-invalid', !ok); i.closest('label').querySelector('em').textContent = ok ? '' : r[1]; return ok }
 function valid(fm) { const bad = $$('input', fm).filter(i => !check(i)); bad[0]?.focus(); return !bad.length }
 const shipCost = k => goods() >= FREE ? 0 : SHIP[k];
@@ -290,7 +292,7 @@ function summary() {
   $('form .btn', m).textContent = `Pateikti bandomąjį užsakymą, ${eur(t)}`;
 }
 function done(s) {
-  $('#checkout').innerHTML = `<div class="done"><div class="parcel" aria-hidden="true">${s.c.slice(0, 7).map(k => `<i style="background:${by[k].c}"></i>`).join('')}</div><h1 tabindex="-1">Viskas, krūva surinkta.</h1><p>Bandomasis užsakymas Nr. ${s.nr} pateiktas. Pinigų nenuskaitėm ir nieko neišsiųsim, nes parduotuvė bandomoji. Bet skonis geras.</p><a class="btn" href="#/visi">Rinkti naują krūvą</a></div>`;
+  $('#checkout').innerHTML = `<div class="done"><div class="parcel" aria-hidden="true">${s.c.slice(0, 7).map(k => `<i style="background:${by[k].c}"></i>`).join('')}</div><h1 tabindex="-1">Viskas, krūva surinkta.</h1><p>Bandomasis užsakymas Nr. ${s.nr} pateiktas. Pinigų nenuskaitėm ir nieko neišsiųsim, nes parduotuvė bandomoji. Bet skonis tavo geras.</p><a class="btn" href="#/visi">Rinkti naują krūvą</a></div>`;
   scrollTo(0, 0); $('#checkout h1').focus();
 }
 
