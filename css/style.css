@@ -311,3 +311,10 @@ body{background:#fff}.top{background:#fff}[data-page=home] .top{background:var(-
 .foot{display:grid;gap:28px 48px;padding-top:44px}.foot p,.foot .contact,.footnav{margin:0}.footmark{margin:0;gap:6px;max-width:330px}.footmark i{font-size:52px}
 @media(min-width:900px){.foot{grid-template-columns:1.5fr 1fr 1fr;align-items:start}.foot p{font-size:22px}.footnav{flex-direction:column;gap:0}.footnav a{padding:8px 0}.footmark{grid-row:2;grid-column:1}.foot small{grid-row:2;grid-column:2/-1;align-self:end;padding-bottom:0}.foot{padding-bottom:36px}.foot .contact{grid-row:1;grid-column:3}}
 @media(max-width:639px){.pull .close{height:38px;background:none}}
+
+/* vieta 3D krūvai rezervuota iš karto, kad puslapis nešoktų */
+@media(max-width:999px){#pile3[hidden]:not(.no){display:block!important;visibility:hidden}}
+#pile3.no{display:none!important}
+.spine .meta{display:none}.pulled .buy .more{background:none}
+@media(min-width:1000px){.flat .pile{width:min(400px,32vw);margin:0 auto}.flat .pulled{grid-template-columns:1fr;gap:10px}.flat .pulled .ph,.flat .pulled img{max-height:150px;width:auto;margin:auto}.flat .pulled p{display:none}.flat .spine{height:calc(30px + var(--th)*8px)}}
+@media(min-width:1000px){.flat .pile{padding-top:24px}}

@@ -11,6 +11,7 @@ const FREE = 50, SHIP = { box: 2.49, home: 3.99, self: 0 };
 
 /* ---------- būsena ---------- */
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+const mem = (k, v) => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem('kruva-' + k)); sessionStorage.setItem('kruva-' + k, JSON.stringify(v)) } catch { return null } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
 let cart = Object.fromEntries(Object.entries(load('kruva', {})).filter(([k, v]) => by[k] && v > 0));
 const f = { n: null, t: null, m: null, k: '', q: '', lt: false, sort: '' };
@@ -153,7 +154,7 @@ function render() {
   $('#active').innerHTML = [f.n && ['n', PEOPLE[f.n]], f.t && ['t', f.t === 999 ? 'Visas vakaras' : 'Iki ' + (f.t === 90 ? '1,5 val.' : f.t + ' min.')], f.m && ['m', MOODS.find(m => m[0] === f.m)[1]], f.lt && ['lt', 'Tik lietuviškai']].filter(Boolean).map(([k, l]) => `<button type="button" data-x="${k}" aria-label="Išjungti filtrą: ${l}">${l}<span aria-hidden="true">×</span></button>`).join('') + (any ? '<button type="button" class="all" data-x="all">Rodyti visus</button>' : '');
   $('#relaxed').hidden = !note; $('#relaxed').textContent = note;
   $('#showres').textContent = near ? 'Rodyti artimiausius' : `Rodyti ${list.length} ${w(list.length, 'žaidimą', 'žaidimus', 'žaidimų')}`;
-  grid(list); mark();
+  grid(list); mark(); if (quiz) mem('ans', { n: f.n, t: f.t, m: f.m });
 }
 
 /* ---------- katalogas ---------- */
@@ -173,7 +174,7 @@ let P3 = null, mode = 'wait', held = null, pageTall = false; // mode: wait | 3d 
 const byWeight = l => [...l].sort((a, b) => b.w - a.w || b.h - a.h).map(g => g.id); // didelės apačioje
 function hasGL() { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } }
 async function start3d() {
-  const dom = () => { if (mode !== 'wait') return; mode = 'dom'; $('#pile').hidden = false; pile() };
+  const dom = () => { if (mode !== 'wait') return; mode = 'dom'; $('#pile3').classList.add('no'); $('#stage').classList.add('flat'); $('#pile').hidden = false; pile() };
   if (!hasGL()) return dom();
   const late = setTimeout(dom, 5000);
   try {
@@ -258,7 +259,9 @@ function sheet(id) {
 /* ---------- krepšelis ---------- */
 let seen = []; // eilutės nešokinėja: išimtas žaidimas lieka vietoje, kol uždarai krūvą
 const reseen = () => seen = Object.keys(cart);
-function setQty(id, n) { if (n > 0) cart[id] = Math.min(n, 9); else delete cart[id]; if (!seen.includes(id)) seen.push(id); save('kruva', cart); cartUi() }
+function sync() { const c = load('kruva', {}); for (const k in cart) delete cart[k]; for (const k in c) if (by[k] && c[k] > 0) cart[k] = Math.min(9, c[k]) }
+addEventListener('storage', e => { if (e.key !== 'kruva') return; sync(); for (const k in cart) if (!seen.includes(k)) seen.push(k); cartUi(); if (!$('#checkout').hidden && $('#checkout form') && !qty()) checkout() });
+function setQty(id, n) { sync(); if (n > 0) cart[id] = Math.min(n, 9); else delete cart[id]; if (!seen.includes(id)) seen.push(id); save('kruva', cart); cartUi() }
 function mark() { // antras paspaudimas nebededa kopijos, o atidaro krepšelį
   $$('[data-add]').forEach(b => { const on = !!cart[b.dataset.add]; b.dataset.txt ||= b.textContent; b.dataset.lab ||= b.getAttribute('aria-label') || b.textContent; b.classList.toggle('in', on); b.textContent = on ? 'Jau krepšelyje' : b.dataset.txt; b.setAttribute('aria-label', on ? `${by[b.dataset.add].title}: jau krepšelyje, atidaryti` : b.dataset.lab) });
   $$('[data-bundle]').forEach(b => { const on = BUNDLES.find(x => x.id === b.dataset.bundle).ids.every(i => cart[i]); b.classList.toggle('in', on); b.textContent = on ? 'Jau krepšelyje' : 'Įdėti visus tris' });
@@ -359,7 +362,7 @@ function done(s) {
 
 /* ---------- maršrutai ---------- */
 const TITLE = document.title; let inApp = 0, booted = false;
-let page = 'home', quiz = false, link = true, ans = { n: null, t: null, m: null }; const pos = {};
+let skip = false, page = 'home', quiz = false, link = true, ans = mem('ans') || { n: null, t: null, m: null }, under = '#/'; const pos = {};
 history.scrollRestoration = 'manual';
 const go = h => { link = true; location.hash = h };
 const smooth = () => calm.matches ? 'auto' : 'smooth';
@@ -371,9 +374,11 @@ addEventListener('scroll', () => { pos[page] = scrollY }, { passive: true });
 function route() {
   const [, r, id] = location.hash.split('/'), s = $('#sheet'), d = $('#drawer'), was = s.open, viaLink = link; if (d.open) d.close();
   if (r === 'z' && by[id]) { sheet(id); link = false; return }
-  if (s.open) s.close(); document.title = TITLE;
+  if (s.open) s.close(); const h = location.hash || '#/', moved = h !== under; under = h; mem('under', h);
+  document.title = (r === 'uzsakymas' ? 'Užsakymas. Krūva' : r === 'padek' ? 'Padėk išsirinkti. Krūva' : r === 'kruvos' ? 'Rinkiniai. Krūva' : r === 'pagalba' ? 'Pristatymas ir klausimai. Krūva' : r === 'visi' ? `${CATS.find(c => c[0] === id)?.[1] || 'Visi žaidimai'}. Krūva` : TITLE);
+  if (r && !['visi', 'padek', 'paieska', 'uzsakymas', 'kruvos', 'pagalba'].includes(r) || r === 'visi' && id && !CATS.some(c => c[0] === id)) toast('Tokio puslapio nėra, bet žaidimų yra.');
   const p = r === 'uzsakymas' ? 'checkout' : ['visi', 'padek', 'paieska'].includes(r) ? 'shop' : 'home', same = page === p;
-  if (was && same) { link = false; return } // iš žaidimo lango grįžtam ten, kur buvom
+  if (was && same && !moved) { link = false; return } // iš žaidimo lango grįžtam ten, kur buvom
   if (p === 'shop') {
     if (quiz && r !== 'padek') ans = { n: f.n, t: f.t, m: f.m };
     const back = !quiz; quiz = r === 'padek'; $('#quiz').hidden = !quiz; $('#chips').hidden = quiz; f.q = f.k = '';
@@ -384,23 +389,28 @@ function route() {
   } else { f.q = ''; $('#q').value = '' }
   show(p); link = false;
   if (p === 'checkout') { reseen(); return checkout() }
+  if (skip) { skip = false; return $('#zaidimai').focus() }
   if (!booted && !r) return;
   const t = { kruvos: '#kruvos', pagalba: '#pagalba' }[r];
-  if (t) { if (viaLink) $(t).scrollIntoView({ behavior: same ? smooth() : 'instant' }); return $(t).focus({ preventScroll: true }) }
+  if (t) { if (viaLink) $(t).scrollIntoView({ behavior: same ? smooth() : 'instant' });
+    if (!booted) { let stop = false; for (const v of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(v, () => stop = true, { once: true, passive: true }); const fix = () => { if (!stop && location.hash === `#/${r}`) $(t).scrollIntoView({ behavior: 'instant' }) }; const ro = new ResizeObserver(fix); ro.observe($('#home')); setTimeout(() => ro.disconnect(), 5000) } // kol kraunasi šriftai ir nuotraukos, vieta nepabėga
+    return $(t).focus({ preventScroll: true }) }
   if (same && viaLink) scrollTo({ top: 0, behavior: smooth() });
 }
 addEventListener('hashchange', () => { inApp++; $('#toast').classList.remove('on'); route() });
 function closeSheet() { // Atgal grąžina ten, kur buvai
-  if (inApp) history.back(); else { history.replaceState(null, '', '#/'); route() }
+  if (inApp) history.back(); else { history.replaceState(null, '', mem('under') || '#/'); route() }
 }
 $('#sheet').addEventListener('cancel', e => { e.preventDefault(); closeSheet() });
 
 document.addEventListener('click', e => {
   const t = e.target, a = k => t.closest(`[data-${k}]`), l = t.closest('a[href^="#/"]'), h = l?.getAttribute('href');
   if (l && !e.ctrlKey && !e.metaKey && !e.shiftKey) { // ta pati nuoroda veikia ir antrą kartą, o iš žaidimo į žaidimą istorija neauga
-    link = true; if (l.dataset.lt === '0') { f.lt = false; f.sort = $('#sort').value = '' } // iš pradžios plytelės visada matai tiek, kiek parašyta
+    link = true; if (l.classList.contains('skip')) skip = true;
+    if ($('#drawer').open) { e.preventDefault(); inApp++; history.replaceState(null, '', h); return route() } // krepšelis istorijoje nepalieka tuščio žingsnio
+    if (l.dataset.lt === '0') { f.lt = false; f.sort = $('#sort').value = '' } // iš pradžios plytelės visada matai tiek, kiek parašyta
     if (h === (location.hash || '#/')) { e.preventDefault(); return route() }
-    if (h.startsWith('#/z/') && $('#sheet').open) { e.preventDefault(); history.replaceState(null, '', h); return route() }
+    if (h.startsWith('#/z/') && $('#sheet').open) { e.preventDefault(); history.replaceState(null, '', h); route(); return $('#sheet .close').focus({ preventScroll: true }) }
   }
   let b;
   if (t === $('#sheet')) return closeSheet();
