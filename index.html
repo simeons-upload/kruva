@@ -18,51 +18,36 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<a class="skip" href="#zaidimai">Pereiti prie žaidimų</a>
+<a class="skip" href="#/visi">Pereiti prie žaidimų</a>
 <p class="demo">Bandomoji parduotuvė. Užsakymai netikri, pinigų neimam.</p>
 <header class="top">
-  <a class="logo" href="#/" aria-label="Krūva, į pradžią">KRŪVA</a>
-  <nav aria-label="Pagrindinis meniu">
-    <a href="#/visi">Žaidimai</a><a href="#/kruvos">Paruoštos krūvos</a><a href="#/pagalba">Pristatymas ir klausimai</a>
-  </nav>
-  <button class="cartbtn" id="cartbtn" type="button"><span class="cartpile" aria-hidden="true"></span><span class="cartlbl">Tavo krūva</span><b class="cartsum"></b></button>
+  <a class="logo" href="#/" aria-label="Krūva, į pradžią">KRŪVA<small>stalo žaidimų parduotuvė</small></a>
+  <form class="find" role="search"><input id="q" type="search" placeholder="Ieškok žaidimo" aria-label="Ieškok žaidimo" autocomplete="off" enterkeyhint="search"></form>
+  <nav aria-label="Pagrindinis meniu"><a href="#/visi">Žaidimai</a><a href="#/kruvos">Rinkiniai</a><a href="#/padek">Padėk išsirinkti</a></nav>
+  <button class="cartbtn" id="cartbtn" type="button"><span class="cartpile" aria-hidden="true"></span><span class="cartlbl">Krepšelis</span><b class="cartsum"></b></button>
 </header>
+<nav class="mnav" aria-label="Meniu"><a href="#/visi">Žaidimai</a><a href="#/kruvos">Rinkiniai</a><a href="#/padek">Padėk išsirinkti</a><a href="#/pagalba">Pagalba</a></nav>
 
 <main id="home">
-  <section class="hero" aria-labelledby="h1">
-    <div class="ask">
-      <h1 id="h1">Krūva žaidimų. <span>Visi krūvoj.</span></h1>
-      <fieldset class="q q-n"><legend>Kiek jūsų bus? <output class="qv" id="nval"></output></legend><div class="pawns" id="pawns"></div></fieldset>
-      <fieldset class="q q-t"><legend>Kiek turite laiko? <output class="qv" id="tval"></output></legend><div class="times" id="times"></div></fieldset>
-      <fieldset class="q q-m"><legend>Kokia nuotaika?</legend><div class="moods" id="moods"></div></fieldset>
-      <div class="go">
-        <a class="btn" href="#/visi" id="gobtn"></a>
-        <button class="btn line" type="button" id="lucky">Ištrauk už mane</button>
-        <p class="jump">Arba imk <a href="#/kruvos">paruoštą krūvą</a>.</p>
-      </div>
-    </div>
-    <div class="stage" id="stage">
-      <ol class="pile" id="pile" aria-label="Tinkančių žaidimų krūva" hidden></ol>
-      <canvas id="pile3" hidden></canvas>
-      <p class="hint3" id="hint3" hidden>Paliesk dėžę ir ją ištrauksi</p>
-      <div class="pull" id="pull" role="group" hidden></div>
-    </div>
+  <section class="hero" id="stage" aria-labelledby="h1">
+    <h1 id="h1"><span>Krūva žaidimų.</span> <span>Visi krūvoj.</span></h1>
+    <ol class="pile" id="pile" aria-label="Žaidimų krūva" hidden></ol>
+    <canvas id="pile3" hidden></canvas>
+    <p class="hint3" id="hint3" hidden>Paliesk dėžę ir ją ištrauksi</p>
+    <div class="go"><a class="btn" href="#/visi">Visi žaidimai</a><a class="btn line" href="#/padek">Padėk išsirinkti</a></div>
+    <div class="pull" id="pull" role="group" hidden></div>
   </section>
 
-  <section class="cat" id="zaidimai" tabindex="-1" aria-labelledby="h2cat">
-    <div class="cathead">
-      <h2 id="h2cat" aria-live="polite"></h2>
-      <p class="active" id="active"></p>
-      <label class="lt"><input type="checkbox" id="ltonly"> Tik lietuviškai</label>
-      <label class="sort">Rikiuoti <select id="sort"><option value="">Siūlomi viršuje</option><option value="price">Pigiausi viršuje</option><option value="t">Trumpiausi viršuje</option><option value="learn">Lengviausi viršuje</option></select></label>
-    </div>
-    <p class="relaxed" id="relaxed" hidden></p>
-    <ul class="grid" id="grid"></ul>
+  <nav class="cats" id="cats" aria-label="Žaidimai pagal progą"></nav>
+
+  <section class="start" aria-labelledby="h2s">
+    <div class="shead"><h2 id="h2s">Nuo jų verta pradėti</h2><a class="more" href="#/visi">Visi žaidimai</a></div>
+    <ul class="grid" id="sgrid"></ul>
   </section>
 
   <section class="bundles" id="kruvos" tabindex="-1" aria-labelledby="h2b">
-    <h2 id="h2b">Paruoštos krūvos</h2>
-    <p class="lead">Trys žaidimai vienam vakarui. Kartu 10 % pigiau.</p>
+    <h2 id="h2b">Rinkiniai</h2>
+    <p class="lead">Trys žaidimai, kurie dera tarpusavyje. Kartu 10 % pigiau.</p>
     <div class="bgrid" id="bgrid"></div>
   </section>
 
@@ -72,29 +57,51 @@
       <dl class="ship">
         <div><dt>Paštomatas</dt><dd>2,49 €</dd></div>
         <div><dt>Kurjeris</dt><dd>3,99 €</dd></div>
-        <div><dt>Nuo 50 €</dt><dd>nemokamai</dd></div>
-        <div><dt>Kelionė</dt><dd>1–2 darbo dienos</dd></div>
+        <div><dt>Užsakymams nuo 50 €</dt><dd>nemokamai</dd></div>
+        <div><dt>Pristatymo trukmė</dt><dd>1–2 darbo dienos</dd></div>
         <div><dt>Grąžinimas</dt><dd>per 14 dienų</dd></div>
       </dl>
       <div class="faq">
-        <details><summary>Ar čia tikra parduotuvė?</summary><p>Kol kas ne. Žaidimai tikri, bet užsakymai bandomieji ir pinigų niekas neima. Kainos orientacinės, pagal tai, kiek šie žaidimai kainavo Lietuvos parduotuvėse 2026 metų pabaigoje.</p></details>
-        <details><summary>Nežinau, ką rinktis. Ką daryti?</summary><p>Atsakyk, kiek jūsų ir kiek turite laiko. Krūva iškart sumažės iki kelių žaidimų. Arba spausk „Ištrauk už mane“.</p></details>
-        <details><summary>Ar taisyklės lietuviškos?</summary><p>Taip, jei žaidimas turi lietuvišką leidimą. Tokie pažymėti „LT“, o sąrašo viršuje gali pasilikti tik juos. Prie kitų parašyta, kad leidimas užsienio kalba.</p></details>
-        <details><summary>Kodėl viršeliai atrodo kitaip nei tikros dėžės?</summary><p>Nes juos nupiešėm patys. Tikrų dėžių nuotraukas įkelsim, kai jas atsiųs leidėjai.</p></details>
+        <details><summary>Ar čia tikra parduotuvė?</summary><p>Kol kas ne. Žaidimai tikri, bet užsakymai bandomieji ir pinigų niekas neima. Kainos orientacinės, pagal tai, kiek šie žaidimai 2026 metų pabaigoje kainavo Lietuvos ir kitų Europos šalių parduotuvėse.</p></details>
+        <details><summary>Nežinau, ką rinktis. Ką daryti?</summary><p>Atidaryk „Padėk išsirinkti“ ir pasakyk, kiek jūsų ir kiek turite laiko. Liks tik tinkami žaidimai.</p></details>
+        <details><summary>Ar taisyklės lietuviškos?</summary><p>Taip, jei žaidimas turi lietuvišką leidimą. Tokie pažymėti „LT“, o virš žaidimų sąrašo gali pažymėti „Tik lietuviškai“. Prie kitų parašyta, kuria kalba leidimas ir ar žaidžiant reikia skaityti.</p></details>
         <details><summary>Ką dovanoti, jei nežinau, ar žmogus žaidžia?</summary><p>Rinkis žaidimą, kuris trunka iki 45 minučių ir išmokstamas per kelias. Prie tokio prisės net tie, kurie sako, kad nežaidžia.</p></details>
-        <details><summary>Dėžėje trūksta detalės. Ir ką dabar?</summary><p>Parašyk, ko trūksta, ir atsiųsim. Viso žaidimo grąžinti nereikia.</p></details>
-        <details><summary>Ar galiu grąžinti žaidimą, jei vis pralaimiu?</summary><p>Gali, jei nepraėjo 14 dienų ir žaidimas nežaistas. O jei jau spėjai pralaimėti, vadinasi, žaistas.</p></details>
+        <details><summary>Dėžėje trūksta detalės. Ir ką dabar?</summary><p>Parašyk mums, ko trūksta, ir atsiųsim. Kontaktai puslapio apačioje. Viso žaidimo grąžinti nereikia.</p></details>
+        <details><summary>Ar galiu grąžinti žaidimą, jei vis pralaimiu?</summary><p>Gali, jei nepraėjo 14 dienų ir žaidimas nežaistas. Siuntimą atgal apmoki tu. O jei jau spėjai pralaimėti, vadinasi, žaistas.</p></details>
       </div>
     </div>
   </section>
 </main>
 
+<main id="shop" hidden>
+  <section class="quiz" id="quiz" aria-labelledby="h1q" hidden>
+    <h1 id="h1q" tabindex="-1">Padėk išsirinkti</h1>
+    <div class="qs">
+      <fieldset class="q q-n"><legend>Kiek jūsų bus? <output class="qv" id="nval"></output></legend><div class="pawns" id="pawns"></div></fieldset>
+      <fieldset class="q q-t"><legend>Kiek turite laiko? <output class="qv" id="tval"></output></legend><div class="times" id="times"></div></fieldset>
+      <fieldset class="q q-m"><legend>Ko norit?</legend><div class="moods" id="moods"></div></fieldset>
+    </div>
+    <div class="qgo"><button class="btn" type="button" id="showres"></button><button class="btn line" type="button" id="lucky">Išrink už mane</button></div>
+  </section>
+  <section class="cat" id="zaidimai" tabindex="-1" aria-labelledby="h2cat">
+    <div class="cathead">
+      <h2 id="h2cat" aria-live="polite"></h2>
+      <label class="lt"><input type="checkbox" id="ltonly"> Tik lietuviškai</label>
+      <label class="sort">Rikiuoti <select id="sort"><option value="">Siūlomi viršuje</option><option value="price">Pigiausi viršuje</option><option value="t">Trumpiausi viršuje</option><option value="learn">Lengviausi viršuje</option></select></label>
+    </div>
+    <p class="chips" id="chips"></p>
+    <p class="active" id="active"></p>
+    <p class="relaxed" id="relaxed" hidden></p>
+    <ul class="grid" id="grid"></ul>
+  </section>
+</main>
 <main id="checkout" hidden></main>
 
 <footer class="foot">
   <p>Lentyna pilna žaidimų, draugai jau prie stalo, o ką žaisti, niekas nežino. Todėl čia nerasi tūkstančio dėžių ir dvidešimties filtrų.</p>
-  <nav class="footnav" aria-label="Meniu apačioje"><a href="#/visi">Žaidimai</a><a href="#/kruvos">Paruoštos krūvos</a><a href="#/pagalba">Pristatymas ir klausimai</a></nav>
+  <nav class="footnav" aria-label="Meniu apačioje"><a href="#/visi">Žaidimai</a><a href="#/kruvos">Rinkiniai</a><a href="#/padek">Padėk išsirinkti</a><a href="#/pagalba">Pristatymas ir klausimai</a></nav>
   <div class="footmark" aria-hidden="true"><i>K</i><i>R</i><i>Ū</i><i>V</i><i>A</i></div>
+  <address class="contact"><b>Kontaktai (pavyzdys)</b><span>labas@kruva.example</span><span>+370 600 00000, I–V 9–17 val.</span><span>UAB „Pavyzdys“, Pavyzdžio g. 1, Vilnius</span></address>
   <small>© 2027 Krūva. Bandomoji parduotuvė, nieko tikro neparduodam.</small>
 </footer>
 
