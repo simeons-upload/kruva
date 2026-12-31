@@ -120,7 +120,7 @@ function spineTex(g) { // dėžės šonas: piešinio kampas, pavadinimas, žaid�
     const a = Math.min(H * 1.25, W * .24);
     if (img) { const s = img.naturalWidth, q = s * .62, r = q * H / a; x.drawImage(img, s * .19, g.pos === 'top' ? s - Math.min(r, s) - s * .06 : s * .06, q, Math.min(r, s * .9), 0, 0, a, H) }
     const t = txt(g, 'l'), m = W * .2, k = Math.min(H * .46 / t.h, (W - a - m - W * .08) / t.w);
-    x.save(); x.fillStyle = g.ink; x.translate(a + (W - a - m - t.w * k) / 2, (H - t.h * k) / 2); x.scale(k, k); x.fill(t.p); x.restore();
+    x.save(); x.fillStyle = g.ti || g.ink; x.translate(a + (W - a - m - t.w * k) / 2, (H - t.h * k) / 2); x.scale(k, k); x.fill(t.p); x.restore();
     const f = Math.min(H * .2, W * .026); x.fillStyle = g.ink; x.textAlign = 'right'; x.textBaseline = 'middle'; x.font = `700 ${f}px Onest, sans-serif`;
     x.fillText(`${range(g.p)} žaid.`, W - W * .035, H / 2 - f * .68); x.fillText(dur(g.t), W - W * .035, H / 2 + f * .68);
     return c;
@@ -194,7 +194,7 @@ function pairOf(g) {
   return [GAMES.filter(x => ok(x) && x.t > g.t && x.mood.some(m => g.mood.includes(m))).sort((a, b) => a.t - b.t)[0] || GAMES.filter(ok)[0], 'Kai norėsis ko nors ilgesnio'];
 }
 function sheet(id) {
-  const g = by[id], [p, why] = pairOf(g), s = $('#sheet');
+  const g = by[id], [p, why] = pairOf(g), s = $('#sheet'); document.body.append($('#toast'));
   s.style.cssText = `--c:${g.c};--ink:${g.ink}`;
   s.innerHTML = `<div class="sin"><button class="close" type="button" data-close aria-label="Uždaryti">×</button>
     <div class="scover"><span class="box" style="--th:${thick(g)}">${cover(g, 1000, 1)}<span class="edge"></span></span></div>
@@ -206,7 +206,6 @@ function sheet(id) {
       <div class="fit"><div><h3>Tiks, jei</h3><p>${g.yes}</p></div><div><h3>Netiks, jei</h3><p>${g.no}</p></div></div>
       <h3>Kas dėžėje</h3><ul class="inbox">${g.box.map(b => `<li>${b}</li>`).join('')}</ul>
       <h3>${why}</h3><div class="pair"><a href="#/z/${p.id}">${cover(p)}</a><div><a href="#/z/${p.id}"><b>${p.title}</b></a><p>${p.hook}</p></div><button class="add" type="button" data-add="${p.id}" aria-label="Įdėti į krūvą: ${p.title}">${eur(p.price)}, į krūvą</button></div>
-    </div>
       <p class="art">Sukūrė ${g.by}. Leidėjas: ${g.pub}.${g.photo ? '' : ' Viršelį nupiešėm patys, tikra dėžė atrodo kitaip.'}</p>
     </div></div>`;
   if (!s.open) s.showModal(); s.scrollTop = 0; document.title = `${g.title}. Krūva`;
@@ -224,13 +223,14 @@ function cartUi() {
 }
 const shipLine = () => { const l = FREE - goods(); return `<div class="free"><i style="width:${Math.min(100, goods() / FREE * 100)}%"></i></div><p class="freetxt">${l <= 0 ? 'Pristatysim nemokamai.' : l < 5 ? `Iki nemokamo pristatymo trūksta ${eur(l)}. Būtų gaila.` : `Dar ${eur(l)}, ir pristatysim nemokamai.`}</p>` };
 function rows() {
-  return Object.entries(cart).map(([k, v]) => { const g = by[k]; return `<li style="--c:${g.c};--ink:${g.ink}" data-id="${k}"><a href="#/z/${k}" class="crop" style="background-image:url(img/covers/${k}-480.webp);background-position:50% ${g.pos === 'top' ? 88 : 18}%" tabindex="-1" aria-hidden="true"></a><span class="rt"><b>${g.title}</b><span>${eur(g.price * v)}</span></span><span class="step"><button type="button" data-dec="${k}" aria-label="Vienu mažiau: ${g.title}">−</button><b>${v}</b><button type="button" data-inc="${k}" aria-label="Vienu daugiau: ${g.title}">+</button></span></li>` }).join('');
+  return Object.entries(cart).map(([k, v]) => { const g = by[k]; return `<li style="--c:${g.c};--ink:${g.ink}" data-id="${k}"><a href="#/z/${k}" class="crop" style="background-image:url(img/covers/${k}-480.webp);background-position:50% ${g.pos === 'top' ? 88 : 18}%" tabindex="-1" aria-hidden="true"></a><span class="rt"><b>${g.title}</b><span>${eur(g.price * v)}</span></span><span class="step"><button type="button" data-dec="${k}" aria-label="Vienu mažiau: ${g.title}">−</button><b>${v}</b><button type="button" data-inc="${k}"${v >= 9 ? ' disabled' : ''} aria-label="Vienu daugiau: ${g.title}">+</button></span></li>` }).join('');
 }
+const sums = co => `<p class="sum"><span>Žaidimai</span><b>${eur(goods() + disc())}</b></p>${disc() ? `<p class="sum"><span>Krūvos nuolaida</span><b>−${eur(disc())}</b></p>${co ? '' : `<p class="sum"><span>Iš viso</span><b>${eur(goods())}</b></p>`}` : ''}`;
 function drawer() {
   const n = qty(), d = $('#drawer');
   d.innerHTML = `<div class="din"><header><h2 id="drawertitle">Tavo krūva</h2><button class="close" type="button" data-close aria-label="Uždaryti krūvą">×</button></header>
   ${n ? `<p class="dsub">${n === 1 ? 'Vienas žaidimas. Krūvos pradžia.' : n < 4 ? 'Jau panašu į krūvą.' : n < 7 ? 'Rimta krūva.' : 'Čia jau ne krūva, čia kalnas.'}</p><ul class="rows">${rows()}</ul>
-  <div class="dfoot">${shipLine()}${disc() ? `<p class="sum"><span>Krūvos nuolaida</span><b>−${eur(disc())}</b></p>` : ''}<p class="sum"><span>Žaidimai</span><b>${eur(goods())}</b></p><a class="btn wide" href="#/uzsakymas">Užsakyti</a></div>`
+  <div class="dfoot">${shipLine()}${sums()}<a class="btn wide" href="#/uzsakymas">Užsakyti</a></div>`
       : `<div class="empty"><div class="ghost" aria-hidden="true"><i></i><i></i><i></i></div><p><b>Tavo krūva tuščia.</b><br>Nuo kažko reikia pradėti.</p><button class="btn" type="button" data-close data-go="#/visi">Rinktis žaidimą</button></div>`}</div>`;
 }
 function add(id, from) {
@@ -252,7 +252,7 @@ let tt; function toast(t, link) {
 }
 
 /* ---------- užsakymas ---------- */
-let ship = 'box';
+let ship = 'box'; const typed = {};
 function checkout() {
   const m = $('#checkout');
   if (!qty()) { m.innerHTML = `<div class="done"><h1>Tavo krūva tuščia.</h1><p>Nuo kažko reikia pradėti.</p><a class="btn" href="#/visi">Rinktis žaidimą</a></div>`; return }
@@ -278,7 +278,9 @@ function checkout() {
   fm.addEventListener('focusout', e => { if (e.target.value && e.target.closest('label')?.querySelector('em')) check(e.target) });
 }
 function addr() {
+  const old = $('#addr [name=place]'); if (old) typed[old.dataset.k] = [old.value, $('#addr [name=zip]')?.value];
   $('#addr').innerHTML = ship === 'box' ? `<label>Miestas ir paštomatas<input name="place" placeholder="Pvz., Kaunas, prie „Akropolio“"><em></em></label>` : `<label>Gatvė, namas, miestas<input name="place" autocomplete="street-address"><em></em></label><label>Pašto kodas<input name="zip" inputmode="numeric" autocomplete="postal-code"><em></em></label>`;
+  const p = $('#addr [name=place]'), v = typed[ship] || []; p.dataset.k = ship; p.value = v[0] || ''; if ($('#addr [name=zip]')) $('#addr [name=zip]').value = v[1] || '';
 }
 const RULE = { name: [v => v.trim().length > 3, 'Įrašyk vardą ir pavardę.'], email: [v => /^\S+@\S+\.\S{2,}$/.test(v), 'El. pašto adrese kažko trūksta. Pavyzdys: vardas@pastas.lt'], tel: [v => v.replace(/\D/g, '').length >= 8, 'Telefono numeris per trumpas. Pavyzdys: +370 600 00000'], place: [v => v.trim().length > 2, 'Įrašyk, kur vežti.'], zip: [v => /^(LT-?)?\d{5}$/i.test(v.trim()), 'Pašto kodą sudaro 5 skaitmenys.'] };
 function check(i) { const r = RULE[i.name]; if (!r) return true; const ok = r[0](i.value); i.setAttribute('aria-invalid', !ok); i.closest('label').querySelector('em').textContent = ok ? '' : r[1]; return ok }
@@ -288,7 +290,7 @@ function summary() {
   const m = $('#checkout'); if (!qty()) return checkout();
   $('.rows', m).innerHTML = rows(); const s = shipCost(ship), t = goods() + s;
   $$('[data-ship]', m).forEach(e => e.textContent = shipCost(e.dataset.ship) ? eur(shipCost(e.dataset.ship)) : 'Nemokamai');
-  $('.sums', m).innerHTML = `${shipLine()}${disc() ? `<p class="sum"><span>Krūvos nuolaida</span><b>−${eur(disc())}</b></p>` : ''}<p class="sum"><span>Žaidimai</span><b>${eur(goods())}</b></p><p class="sum"><span>Pristatymas</span><b>${s ? eur(s) : 'Nemokamai'}</b></p><p class="sum tot"><span>Iš viso su PVM</span><b>${eur(t)}</b></p>`;
+  $('.sums', m).innerHTML = `${shipLine()}${sums(1)}<p class="sum"><span>Pristatymas</span><b>${s ? eur(s) : 'Nemokamai'}</b></p><p class="sum tot"><span>Iš viso su PVM</span><b>${eur(t)}</b></p>`;
   $('form .btn', m).textContent = `Pateikti bandomąjį užsakymą, ${eur(t)}`;
 }
 function done(s) {
@@ -297,13 +299,15 @@ function done(s) {
 }
 
 /* ---------- maršrutai ---------- */
-const TITLE = document.title; let inApp = 0;
+const TITLE = document.title; let inApp = 0, booted = false;
 function route() {
-  const [, r, id] = location.hash.split('/'), s = $('#sheet'), d = $('#drawer');
+  const [, r, id] = location.hash.split('/'), s = $('#sheet'), d = $('#drawer'), was = s.open; if (d.open) d.close();
   const co = r === 'uzsakymas'; $('#home').hidden = co; $('#checkout').hidden = !co;
   if (r === 'z' && by[id]) { if (d.open) d.close(); sheet(id); return }
   if (s.open) { s.dataset.silent = 1; s.close() } document.title = TITLE;
   if (co) { if (d.open) d.close(); checkout(); scrollTo(0, 0); return }
+  if (was) return; // iš žaidimo lango grįžtam ten, kur buvom
+  if (!r) return booted && scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
   const t = { visi: '#zaidimai', kruvos: '#kruvos', pagalba: '#pagalba' }[r];
   if (t) { $(t).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); $(t).focus({ preventScroll: true }) }
 }
@@ -314,18 +318,26 @@ function closeSheet() { // Atgal grąžina ten, kur buvai
 $('#sheet').addEventListener('cancel', e => { e.preventDefault(); closeSheet() });
 
 document.addEventListener('click', e => {
-  const t = e.target, a = k => t.closest(`[data-${k}]`);
+  const t = e.target, a = k => t.closest(`[data-${k}]`), l = t.closest('a[href^="#/"]'), h = l?.getAttribute('href');
+  if (l && !e.ctrlKey && !e.metaKey && !e.shiftKey) { // ta pati nuoroda veikia ir antrą kartą, o iš žaidimo į žaidimą istorija neauga
+    if (h === (location.hash || '#/')) { e.preventDefault(); return route() }
+    if (h.startsWith('#/z/') && $('#sheet').open) { e.preventDefault(); history.replaceState(null, '', h); return route() }
+  }
   let b;
   if (t === $('#sheet')) return closeSheet();
   if (t === $('#drawer')) return $('#drawer').close();
   if (b = a('add')) return add(b.dataset.add, b);
   if (b = a('bundle')) { const x = BUNDLES.find(x => x.id === b.dataset.bundle); x.ids.forEach(i => cart[i] = Math.min(9, (cart[i] || 0) + 1)); save('kruva', cart); cartUi(); toast(`„${x.name}“ jau tavo krūvoj. 10 % pigiau.`, true); return fly(x.ids[0], b) }
   if (b = a('inc')) { const k = b.dataset.inc; setQty(k, cart[k] + 1); return $(`[data-inc="${k}"]`, $('#drawer').open ? $('#drawer') : document)?.focus() }
-  if (b = a('dec')) { const k = b.dataset.dec; setQty(k, cart[k] - 1); return $(`[data-dec="${k}"]`, $('#drawer').open ? $('#drawer') : document)?.focus() }
+  if (b = a('dec')) { const k = b.dataset.dec; setQty(k, cart[k] - 1); const o = $('#drawer').open ? $('#drawer') : $('#checkout'); return ($(`[data-dec="${k}"]`, o) || $('[data-dec]', o) || $('.close, .btn', o))?.focus() }
   if (a('unpull')) { P3.deselect(); pulled(null); return $('#pile3').focus({ preventScroll: true }) }
   if (b = a('open')) { open3 = b.dataset.open; pile(match().list); return $(`[data-open="${open3}"]`).focus({ preventScroll: true }) }
-  if (a('cart') || t.closest('#cartbtn')) { drawer(); if (!$('#drawer').open) $('#drawer').showModal(); return }
-  if (b = a('close')) { const d = b.closest('dialog'); if (d.id === 'sheet') return closeSheet(); d.close(); if (b.dataset.go) location.hash = b.dataset.go }
+  if (a('cart') || t.closest('#cartbtn')) { drawer(); if (!$('#drawer').open) { history.pushState({ cart: 1 }, ''); $('#drawer').showModal() } return }
+  if (b = a('close')) { const d = b.closest('dialog'); if (d.id === 'sheet') return closeSheet(); if (b.dataset.go && b.dataset.go !== location.hash) { location.hash = b.dataset.go; return } d.close() }
 });
 
-controls(); render(); bundles(); cartUi(); route(); start3d();
+// telefono „Atgal“ uždaro krepšelį, o ne parduotuvę
+$('#drawer').addEventListener('close', () => { if (history.state?.cart) history.back() });
+addEventListener('popstate', () => { const d = $('#drawer'); if (history.state?.cart) { if (!d.open) history.replaceState(null, '') } else if (d.open) d.close() });
+
+controls(); render(); bundles(); cartUi(); route(); booted = true; start3d();
