@@ -40,7 +40,12 @@
         <button class="btn line" type="button" id="lucky">Ištrauk už mane</button>
       </div>
     </div>
-    <div class="stage" id="stage"><ol class="pile" id="pile" aria-label="Tinkančių žaidimų krūva"></ol></div>
+    <div class="stage" id="stage">
+      <ol class="pile" id="pile" aria-label="Tinkančių žaidimų krūva" hidden></ol>
+      <canvas id="pile3" hidden></canvas>
+      <p class="hint3" id="hint3" hidden>Paliesk dėžę ir ją ištrauksi</p>
+      <div class="pull" id="pull" role="group" hidden></div>
+    </div>
   </section>
 
   <section class="cat" id="zaidimai" tabindex="-1" aria-labelledby="h2cat">

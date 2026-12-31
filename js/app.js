@@ -107,11 +107,56 @@ function card(g) {
 }
 function grid(list) { flip($('#grid'), () => $('#grid').replaceChildren(...list.map(card))) }
 
-/* ---------- hero krūva ---------- */
-const HERO = ['codenames', 'azul', 'carcassonne', 'pandemic', 'ttr', 'dixit', 'wingspan', 'catan'].filter(i => by[i]);
+/* ---------- hero krūva 3D ---------- */
+let P3 = null, mode = 'wait', held = null; // mode: wait | 3d | dom
+const txt = (g, k) => { const t = TITLES[g.id][k]; return { p: new Path2D(t.d), w: t.w, h: t.h } };
+function spineTex(g) { // dėžės šonas: piešinio kampas, pavadinimas, žaidėjai ir laikas
+  const W = innerWidth < 700 ? 1280 : 2048, H = Math.round(W * g.h * .88 / g.w), c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = W; c.height = H;
+  const paint = img => {
+    x.fillStyle = g.c; x.fillRect(0, 0, W, H);
+    const a = Math.min(H * 1.25, W * .24);
+    if (img) { const s = img.naturalWidth, q = s * .62, r = q * H / a; x.drawImage(img, s * .19, g.pos === 'top' ? s - Math.min(r, s) - s * .06 : s * .06, q, Math.min(r, s * .9), 0, 0, a, H) }
+    const t = txt(g, 'l'), m = W * .2, k = Math.min(H * .46 / t.h, (W - a - m - W * .08) / t.w);
+    x.save(); x.fillStyle = g.ink; x.translate(a + (W - a - m - t.w * k) / 2, (H - t.h * k) / 2); x.scale(k, k); x.fill(t.p); x.restore();
+    const f = Math.min(H * .2, W * .026); x.fillStyle = g.ink; x.textAlign = 'right'; x.textBaseline = 'middle'; x.font = `700 ${f}px Onest, sans-serif`;
+    x.fillText(`${range(g.p)} žaid.`, W - W * .035, H / 2 - f * .68); x.fillText(dur(g.t), W - W * .035, H / 2 + f * .68);
+    return c;
+  };
+  return new Promise(ok => { const i = new Image; i.onload = () => ok(paint(i)); i.onerror = () => ok(paint()); i.src = `img/covers/${g.id}-1000.webp` });
+}
+const byWeight = l => [...l].sort((a, b) => b.w - a.w || b.h - a.h).map(g => g.id); // didelės apačioje
+function hasGL() { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } }
+async function start3d() {
+  const dom = () => { if (mode !== 'wait') return; mode = 'dom'; $('#pile').hidden = false; pile(match().list) };
+  if (!hasGL()) return dom();
+  const late = setTimeout(dom, 5000);
+  try {
+    const [{ createPile }] = await Promise.all([import('./3d/pile3d.js'), document.fonts.load('700 20px Onest')]);
+    if (mode !== 'wait') return; clearTimeout(late);
+    const c = $('#pile3'), tall = innerWidth < 1000; c.hidden = false;
+    P3 = createPile(c, {
+      catalog: GAMES.map(g => ({ id: g.id, title: g.title, color: g.c, ink: g.ink, w: g.w, d: g.w, h: g.h, cover: `img/covers/${g.id}-1000.webp`, spine: () => spineTex(g) })),
+      show: byWeight(shown(match().list)), onSelect: pulled, padTop: tall ? .015 : .05, padBottom: tall ? .1 : .09,
+      hold: () => innerWidth < 1000 ? innerWidth < 600 ? { x: 0, y: .34, size: .6, width: .72 } : { x: 0, y: .3, size: .56, width: .62 } : { x: 0, y: .22, size: .58, width: .7 },
+    });
+    mode = '3d'; $('#hint3').hidden = false; aria3(); window.pile3 = P3;
+  } catch (e) { console.warn(e); $('#pile3').hidden = true; P3 = null; mode = 'wait'; clearTimeout(late); dom() }
+}
+function aria3() { $('#pile3').setAttribute('aria-label', 'Krūva: ' + shown(match().list).map(g => g.title).join(', ') + '. Rodyklėmis rinkis dėžę, Enter ją ištraukia.') }
+function pulled(id) {
+  held = id; const e = $('#pull'), g = by[id]; $('#hint3').hidden = !!id; e.hidden = !id; if (!id) return;
+  e.setAttribute('aria-label', g.title);
+  e.innerHTML = `<button class="close" type="button" data-unpull aria-label="Padėti atgal">×</button><h2>${g.title}</h2><p>${g.hook}</p>${facts(g)}<div class="buy"><b>${eur(g.price)}</b><button class="btn" type="button" data-add="${g.id}" aria-label="Įdėti į krūvą: ${g.title}">Į krūvą</button><a class="more" href="#/z/${g.id}">Plačiau</a></div>`;
+}
+const shown = list => (f.n || f.t || f.m || f.lt) ? list.slice(0, 8) : HERO.map(i => by[i]);
+
+/* ---------- hero krūva be 3D ---------- */
+const HERO = ['codenames', 'kittens', 'carcassonne', 'azul', 'ttr', 'dixit', 'wingspan', 'catan'].filter(i => by[i]);
 function pile(list) {
-  const any = f.n || f.t || f.m || f.lt;
-  const show = any ? list.slice(0, 8) : HERO.map(i => by[i]);
+  if (mode === 'wait') return;
+  if (P3) { if (held) { P3.deselect(); pulled(null) } P3.setVisible(byWeight(shown(list))); return aria3() }
+  const show = shown(list);
   if (!open3 || !show.some(g => g.id === open3)) open3 = show[0].id;
   flip($('#pile'), () => {
     $('#pile').innerHTML = show.map((g, i) => {
@@ -125,8 +170,10 @@ function pile(list) {
   });
 }
 function lucky() {
-  const { list } = match(), pool = list.filter(g => g.id !== open3), g = pool[Math.floor(Math.random() * pool.length)] || list[0];
-  location.hash = `#/z/${g.id}`;
+  const { list } = match(), pool = list.filter(g => g.id !== (P3 ? held : open3)), g = pool[Math.floor(Math.random() * pool.length)] || list[0];
+  if (!P3) return location.hash = `#/z/${g.id}`;
+  if ($('#stage').getBoundingClientRect().top < 60) $('#stage').scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' });
+  P3.setVisible(byWeight([g, ...shown(list).filter(x => x !== g)].slice(0, 8))); P3.select(g.id); pulled(g.id);
 }
 
 /* ---------- krūvos ---------- */
@@ -189,7 +236,7 @@ function add(id, from) {
   toast(`„${by[id].title}“ jau tavo krūvoj.`, true); fly(id, from);
 }
 function fly(id, from) {
-  const b = $('#cartbtn'), src = from?.closest('.card,.sin,.pulled,.pair,.bundle')?.querySelector('img');
+  const b = $('#cartbtn'), up = P3 && from?.closest('.pull') ? P3.screenRect(id) : null, o3 = $('#pile3').getBoundingClientRect(), src = up ? { src: `img/covers/${id}-480.webp`, getBoundingClientRect: () => new DOMRect(up.x + o3.x, up.y + o3.y, up.width, up.height) } : from?.closest('.card,.sin,.pulled,.pair,.bundle')?.querySelector('img');
   if (src && !calm.matches && !$('#sheet').open) {
     const a = src.getBoundingClientRect(), z = $('.cartpile', b).getBoundingClientRect(), i = document.createElement('div');
     i.className = 'fly'; i.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;background:${by[id].c} url(${src.src}) center/cover`;
@@ -258,7 +305,7 @@ function route() {
   const t = { visi: '#zaidimai', kruvos: '#kruvos', pagalba: '#pagalba' }[r];
   if (t) { $(t).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' }); $(t).focus({ preventScroll: true }) }
 }
-addEventListener('hashchange', () => { inApp++; route() });
+addEventListener('hashchange', () => { inApp++; $('#toast').classList.remove('on'); route() });
 function closeSheet() { // Atgal grąžina ten, kur buvai
   if (inApp) history.back(); else { history.replaceState(null, '', '#/'); route() }
 }
@@ -273,9 +320,10 @@ document.addEventListener('click', e => {
   if (b = a('bundle')) { const x = BUNDLES.find(x => x.id === b.dataset.bundle); x.ids.forEach(i => cart[i] = Math.min(9, (cart[i] || 0) + 1)); save('kruva', cart); cartUi(); toast(`„${x.name}“ jau tavo krūvoj. 10 % pigiau.`, true); return fly(x.ids[0], b) }
   if (b = a('inc')) { const k = b.dataset.inc; setQty(k, cart[k] + 1); return $(`[data-inc="${k}"]`, $('#drawer').open ? $('#drawer') : document)?.focus() }
   if (b = a('dec')) { const k = b.dataset.dec; setQty(k, cart[k] - 1); return $(`[data-dec="${k}"]`, $('#drawer').open ? $('#drawer') : document)?.focus() }
+  if (a('unpull')) { P3.deselect(); pulled(null); return $('#pile3').focus({ preventScroll: true }) }
   if (b = a('open')) { open3 = b.dataset.open; pile(match().list); return $(`[data-open="${open3}"]`).focus({ preventScroll: true }) }
   if (a('cart') || t.closest('#cartbtn')) { drawer(); if (!$('#drawer').open) $('#drawer').showModal(); return }
   if (b = a('close')) { const d = b.closest('dialog'); if (d.id === 'sheet') return closeSheet(); d.close(); if (b.dataset.go) location.hash = b.dataset.go }
 });
 
-controls(); render(); bundles(); cartUi(); route();
+controls(); render(); bundles(); cartUi(); route(); start3d();
